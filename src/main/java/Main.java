@@ -22,6 +22,12 @@ public class Main {
                 break;
             }
 
+            // Handle echo builtin command
+            if (input.startsWith("echo ")) {
+                System.out.println(input.substring(5));
+                continue;
+            }
+
             // For now, print "command not found" for any command
             System.out.println(input + ": command not found");
         }
