@@ -28,6 +28,17 @@ public class Main {
                 continue;
             }
 
+            // Handle type builtin command
+            if (input.startsWith("type ")) {
+                String command = input.substring(5).trim();
+                if (command.equals("echo") || command.equals("exit") || command.equals("type")) {
+                    System.out.println(command + " is a shell builtin");
+                } else {
+                    System.out.println(command + ": not found");
+                }
+                continue;
+            }
+
             // For now, print "command not found" for any command
             System.out.println(input + ": command not found");
         }
