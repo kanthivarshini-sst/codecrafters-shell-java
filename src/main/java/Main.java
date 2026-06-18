@@ -17,8 +17,8 @@ public class Main {
                 continue;
             }
 
-            // Handle exit command
-            if (input.equals("exit 0")) {
+            // Handle exit builtin command
+            if (input.equals("exit")) {
                 break;
             }
 
