@@ -4,18 +4,22 @@ import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        // CodeCrafters templates usually have a loop or a simple print statement.
-        // For a shell, you want to continuously show the prompt and read input.
+        // Create a single scanner instance outside the loop to read from standard input
+        Scanner scanner = new Scanner(System.in);
+
         while (true) {
+            // Print the shell prompt (using print ensures the cursor stays on the same line)
             System.out.print("$ ");
             
-            Scanner scanner = new Scanner(System.util.in);
+            // Check if there is another line of input; if the stream ends (EOF), exit the loop
             if (!scanner.hasNextLine()) {
-                break; // Exit if input stream ends
+                break; 
             }
             
+            // Read the user's command
             String input = scanner.nextLine();
-            // In later stages, you'll parse and execute commands here.
+            
+            // In the next stages, you will add parsing logic here to handle commands like 'exit'
         }
     }
 }
