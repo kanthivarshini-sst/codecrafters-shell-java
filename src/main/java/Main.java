@@ -93,15 +93,21 @@ public class Main {
                 String fullPath = dir + java.io.File.separator + command;
                 try {
                     if (Files.exists(Paths.get(fullPath)) && Files.isExecutable(Paths.get(fullPath))) {
-                        // Build the command list for ProcessBuilder
-                        List<String> commandList = new ArrayList<>();
-                        commandList.add(fullPath);
+                        // Build the command string
+                        StringBuilder cmdBuilder = new StringBuilder(command);
                         for (String arg : args) {
-                            commandList.add(arg);
+                            cmdBuilder.append(" ").append(arg);
                         }
+
+                        // Execute using bash with the full path in PATH
+                        List<String> commandList = new ArrayList<>();
+                        commandList.add("sh");
+                        commandList.add("-c");
+                        commandList.add(cmdBuilder.toString());
 
                         // Execute the program
                         ProcessBuilder pb = new ProcessBuilder(commandList);
+                        pb.environment().put("PATH", path);
                         pb.inheritIO(); // Inherit standard input/output/error
                         Process process = pb.start();
                         process.waitFor();
