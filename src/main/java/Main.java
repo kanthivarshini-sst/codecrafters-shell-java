@@ -1,6 +1,8 @@
 import java.util.Scanner;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -19,26 +21,38 @@ public class Main {
                 continue;
             }
 
+            // Parse the input into command and arguments
+            String[] parts = input.split(" ", 2);
+            String command = parts[0];
+            String[] commandArgs = (parts.length > 1) ? parts[1].split(" ") : new String[0];
+
             // Handle exit builtin command
-            if (input.equals("exit")) {
+            if (command.equals("exit")) {
                 break;
             }
 
             // Handle echo builtin command
-            if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+            if (command.equals("echo")) {
+                if (commandArgs.length > 0) {
+                    System.out.println(parts[1]);
+                } else {
+                    System.out.println();
+                }
                 continue;
             }
 
             // Handle type builtin command
-            if (input.startsWith("type ")) {
-                String command = input.substring(5).trim();
-                handleTypeCommand(command);
+            if (command.equals("type")) {
+                if (commandArgs.length > 0) {
+                    handleTypeCommand(commandArgs[0]);
+                }
                 continue;
             }
 
-            // For now, print "command not found" for any command
-            System.out.println(input + ": command not found");
+            // Try to execute as external program
+            if (!executeExternalProgram(command, commandArgs)) {
+                System.out.println(command + ": command not found");
+            }
         }
     }
 
@@ -68,5 +82,37 @@ public class Main {
 
         // Not found
         System.out.println(command + ": not found");
+    }
+
+    private static boolean executeExternalProgram(String command, String[] args) {
+        // Search for executable in PATH
+        String path = System.getenv("PATH");
+        if (path != null) {
+            String[] directories = path.split(java.io.File.pathSeparator);
+            for (String dir : directories) {
+                String fullPath = dir + java.io.File.separator + command;
+                try {
+                    if (Files.exists(Paths.get(fullPath)) && Files.isExecutable(Paths.get(fullPath))) {
+                        // Build the command list for ProcessBuilder
+                        List<String> commandList = new ArrayList<>();
+                        commandList.add(fullPath);
+                        for (String arg : args) {
+                            commandList.add(arg);
+                        }
+
+                        // Execute the program
+                        ProcessBuilder pb = new ProcessBuilder(commandList);
+                        pb.inheritIO(); // Inherit standard input/output/error
+                        Process process = pb.start();
+                        process.waitFor();
+                        return true;
+                    }
+                } catch (Exception e) {
+                    // Ignore errors and continue to next directory
+                }
+            }
+        }
+
+        return false;
     }
 }
