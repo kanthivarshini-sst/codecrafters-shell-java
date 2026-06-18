@@ -1,17 +1,29 @@
 import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
+            // Print the shell prompt
             System.out.print("$ ");
-            
-            if (!scanner.hasNextLine()) {
-                break; 
+            System.out.flush();
+
+            // Read the command
+            String input = scanner.nextLine().trim();
+
+            // Handle empty input
+            if (input.isEmpty()) {
+                continue;
             }
-            
-            String input = scanner.nextLine();
+
+            // Handle exit command
+            if (input.equals("exit 0")) {
+                break;
+            }
+
+            // For now, print "command not found" for any command
+            System.out.println(input + ": command not found");
         }
     }
 }
