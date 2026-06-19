@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Main {
+    private static String currentDirectory = System.getProperty("user.dir");
+
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
 
@@ -43,7 +45,15 @@ public class Main {
 
             // Handle pwd builtin command
             if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory);
+                continue;
+            }
+
+            // Handle cd builtin command
+            if (command.equals("cd")) {
+                if (commandArgs.length > 0) {
+                    handleCdCommand(commandArgs[0]);
+                }
                 continue;
             }
 
@@ -62,9 +72,23 @@ public class Main {
         }
     }
 
+    private static void handleCdCommand(String path) {
+        try {
+            // Check if the path exists and is a directory
+            if (Files.exists(Paths.get(path)) && Files.isDirectory(Paths.get(path))) {
+                // Change to the directory
+                currentDirectory = new java.io.File(path).getAbsolutePath();
+            } else {
+                System.out.println("cd: " + path + ": No such file or directory");
+            }
+        } catch (Exception e) {
+            System.out.println("cd: " + path + ": No such file or directory");
+        }
+    }
+
     private static void handleTypeCommand(String command) {
         // Check if it's a builtin
-        if (command.equals("echo") || command.equals("exit") || command.equals("type") || command.equals("pwd")) {
+        if (command.equals("echo") || command.equals("exit") || command.equals("type") || command.equals("pwd") || command.equals("cd")) {
             System.out.println(command + " is a shell builtin");
             return;
         }
@@ -114,6 +138,7 @@ public class Main {
                         // Execute the program
                         ProcessBuilder pb = new ProcessBuilder(commandList);
                         pb.environment().put("PATH", path);
+                        pb.directory(new java.io.File(currentDirectory));
                         pb.inheritIO(); // Inherit standard input/output/error
                         Process process = pb.start();
                         process.waitFor();
