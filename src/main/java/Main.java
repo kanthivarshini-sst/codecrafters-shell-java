@@ -189,10 +189,12 @@ public class Main {
                 String fullPath = dir + java.io.File.separator + command;
                 try {
                     if (Files.exists(Paths.get(fullPath)) && Files.isExecutable(Paths.get(fullPath))) {
-                        // Build the command string
+                        // Build the command string with properly quoted arguments
                         StringBuilder cmdBuilder = new StringBuilder(command);
                         for (String arg : args) {
-                            cmdBuilder.append(" ").append(arg);
+                            // Escape special characters and wrap in double quotes
+                            String escaped = arg.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("`", "\\`");
+                            cmdBuilder.append(" \"").append(escaped).append("\"");
                         }
 
                         // Execute using bash with the full path in PATH
