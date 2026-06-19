@@ -87,7 +87,18 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
             
-            if (c == '\'' && !inDoubleQuote) {
+            // Handle backslash escaping outside quotes
+            if (c == '\\' && !inSingleQuote && !inDoubleQuote) {
+                // Look ahead to the next character
+                if (i + 1 < input.length()) {
+                    // Skip the backslash and include the next character literally
+                    currentArg.append(input.charAt(i + 1));
+                    i++; // Skip the next character since we've already processed it
+                } else {
+                    // Backslash at end of input, treat as literal
+                    currentArg.append(c);
+                }
+            } else if (c == '\'' && !inDoubleQuote) {
                 // Single quote toggle (only outside double quotes)
                 inSingleQuote = !inSingleQuote;
             } else if (c == '"' && !inSingleQuote) {
