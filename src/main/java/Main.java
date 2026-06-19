@@ -41,6 +41,12 @@ public class Main {
                 continue;
             }
 
+            // Handle pwd builtin command
+            if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+                continue;
+            }
+
             // Handle type builtin command
             if (command.equals("type")) {
                 if (commandArgs.length > 0) {
@@ -58,7 +64,7 @@ public class Main {
 
     private static void handleTypeCommand(String command) {
         // Check if it's a builtin
-        if (command.equals("echo") || command.equals("exit") || command.equals("type")) {
+        if (command.equals("echo") || command.equals("exit") || command.equals("type") || command.equals("pwd")) {
             System.out.println(command + " is a shell builtin");
             return;
         }
