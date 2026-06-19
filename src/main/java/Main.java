@@ -294,11 +294,16 @@ public class Main {
                         pb.environment().put("PATH", path);
                         pb.directory(new java.io.File(currentDirectory));
                         
-                        // Handle output redirection - redirect only stdout, not stderr
+                        // Handle output redirection and stream inheritance
                         if (redirectInfo.hasRedirection) {
-                            pb.redirectOutput(new java.io.File(redirectInfo.filename));
+                            // Redirect stdout to file, but keep stderr and stdin inherited
+                            pb.redirectOutput(ProcessBuilder.Redirect.to(new java.io.File(redirectInfo.filename)));
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        } else {
+                            // No redirection, inherit all streams
+                            pb.inheritIO();
                         }
-                        pb.inheritIO(); // Inherit stdin, stdout (if no redirect), and stderr
                         
                         Process process = pb.start();
                         process.waitFor();
