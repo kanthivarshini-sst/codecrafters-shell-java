@@ -74,10 +74,21 @@ public class Main {
 
     private static void handleCdCommand(String path) {
         try {
-            // Check if the path exists and is a directory
-            if (Files.exists(Paths.get(path)) && Files.isDirectory(Paths.get(path))) {
+            // Resolve the path relative to current directory if it's a relative path
+            java.io.File targetDir;
+            if (new java.io.File(path).isAbsolute()) {
+                targetDir = new java.io.File(path);
+            } else {
+                targetDir = new java.io.File(currentDirectory, path);
+            }
+
+            // Get the canonical (absolute) path
+            String resolvedPath = targetDir.getCanonicalPath();
+
+            // Check if the resolved path exists and is a directory
+            if (Files.exists(Paths.get(resolvedPath)) && Files.isDirectory(Paths.get(resolvedPath))) {
                 // Change to the directory
-                currentDirectory = new java.io.File(path).getAbsolutePath();
+                currentDirectory = resolvedPath;
             } else {
                 System.out.println("cd: " + path + ": No such file or directory");
             }
