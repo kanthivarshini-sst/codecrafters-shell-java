@@ -98,6 +98,22 @@ public class Main {
                     // Backslash at end of input, treat as literal
                     currentArg.append(c);
                 }
+            } else if (c == '\\' && inDoubleQuote) {
+                // Backslash inside double quotes - only escapes ", \, $, `, and newline
+                if (i + 1 < input.length()) {
+                    char nextChar = input.charAt(i + 1);
+                    if (nextChar == '"' || nextChar == '\\' || nextChar == '$' || nextChar == '`') {
+                        // These characters are escaped - consume the backslash and include the next char literally
+                        currentArg.append(nextChar);
+                        i++; // Skip the next character
+                    } else {
+                        // For other characters, the backslash is literal
+                        currentArg.append(c);
+                    }
+                } else {
+                    // Backslash at end of input inside double quotes, treat as literal
+                    currentArg.append(c);
+                }
             } else if (c == '\'' && !inDoubleQuote) {
                 // Single quote toggle (only outside double quotes)
                 inSingleQuote = !inSingleQuote;
