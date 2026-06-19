@@ -217,12 +217,19 @@ public class Main {
                 String fullPath = dir + java.io.File.separator + command;
                 try {
                     if (Files.exists(Paths.get(fullPath)) && Files.isExecutable(Paths.get(fullPath))) {
-                        // Build the command string with properly quoted arguments
-                        StringBuilder cmdBuilder = new StringBuilder(command);
+                        // Build the command string with properly quoted command name and arguments
+                        StringBuilder cmdBuilder = new StringBuilder();
+                        
+                        // Quote the command name if it contains spaces or special characters
+                        if (command.contains(" ") || command.contains("'") || command.contains("\"")) {
+                            cmdBuilder.append("\"").append(command.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("`", "\\`")).append("\"");
+                        } else {
+                            cmdBuilder.append(command);
+                        }
+                        
+                        // Add the arguments, properly quoted
                         for (String arg : args) {
-                            // Escape special characters and wrap in double quotes
-                            String escaped = arg.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("`", "\\`");
-                            cmdBuilder.append(" \"").append(escaped).append("\"");
+                            cmdBuilder.append(" \"").append(arg.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("`", "\\`")).append("\"");
                         }
 
                         // Execute using bash with the full path in PATH
