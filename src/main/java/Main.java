@@ -74,12 +74,27 @@ public class Main {
 
     private static void handleCdCommand(String path) {
         try {
+            // Handle tilde expansion for home directory
+            String expandedPath = path;
+            if (path.startsWith("~")) {
+                String homeDir = System.getenv("HOME");
+                if (homeDir == null) {
+                    // Fallback for Windows or systems without HOME
+                    homeDir = System.getProperty("user.home");
+                }
+                if (path.equals("~")) {
+                    expandedPath = homeDir;
+                } else if (path.startsWith("~/")) {
+                    expandedPath = homeDir + path.substring(1);
+                }
+            }
+
             // Resolve the path relative to current directory if it's a relative path
             java.io.File targetDir;
-            if (new java.io.File(path).isAbsolute()) {
-                targetDir = new java.io.File(path);
+            if (new java.io.File(expandedPath).isAbsolute()) {
+                targetDir = new java.io.File(expandedPath);
             } else {
-                targetDir = new java.io.File(currentDirectory, path);
+                targetDir = new java.io.File(currentDirectory, expandedPath);
             }
 
             // Get the canonical (absolute) path
