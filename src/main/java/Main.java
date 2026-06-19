@@ -3,9 +3,21 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.io.PrintStream;
 
 public class Main {
     private static String currentDirectory = System.getProperty("user.dir");
+
+    // Class to hold redirection information
+    static class RedirectionInfo {
+        String filename;
+        boolean hasRedirection;
+        
+        RedirectionInfo(String filename, boolean hasRedirection) {
+            this.filename = filename;
+            this.hasRedirection = hasRedirection;
+        }
+    }
 
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
@@ -29,51 +41,71 @@ public class Main {
                 continue;
             }
 
+            // Check for output redirection
+            RedirectionInfo redirectInfo = extractRedirection(parsedArgs);
+
             String command = parsedArgs.get(0);
             String[] commandArgs = parsedArgs.size() > 1 ? 
                 parsedArgs.subList(1, parsedArgs.size()).toArray(new String[0]) : 
                 new String[0];
 
-            // Handle exit builtin command
-            if (command.equals("exit")) {
-                break;
-            }
-
-            // Handle echo builtin command
-            if (command.equals("echo")) {
-                if (commandArgs.length > 0) {
-                    System.out.println(String.join(" ", commandArgs));
-                } else {
-                    System.out.println();
+            // Set up output stream for redirection if needed
+            PrintStream originalOut = System.out;
+            PrintStream redirectOut = null;
+            
+            try {
+                if (redirectInfo.hasRedirection) {
+                    redirectOut = new PrintStream(new java.io.FileOutputStream(redirectInfo.filename));
+                    System.setOut(redirectOut);
                 }
-                continue;
-            }
 
-            // Handle pwd builtin command
-            if (command.equals("pwd")) {
-                System.out.println(currentDirectory);
-                continue;
-            }
-
-            // Handle cd builtin command
-            if (command.equals("cd")) {
-                if (commandArgs.length > 0) {
-                    handleCdCommand(commandArgs[0]);
+                // Handle exit builtin command
+                if (command.equals("exit")) {
+                    break;
                 }
-                continue;
-            }
 
-            // Handle type builtin command
-            if (command.equals("type")) {
-                if (commandArgs.length > 0) {
-                    handleTypeCommand(commandArgs[0]);
+                // Handle echo builtin command
+                if (command.equals("echo")) {
+                    if (commandArgs.length > 0) {
+                        System.out.println(String.join(" ", commandArgs));
+                    } else {
+                        System.out.println();
+                    }
+                    continue;
                 }
-                continue;
-            }
 
-            // Try to execute as external program
-            if (!executeExternalProgram(command, commandArgs)) {
-                System.out.println(command + ": command not found");
+                // Handle pwd builtin command
+                if (command.equals("pwd")) {
+                    System.out.println(currentDirectory);
+                    continue;
+                }
+
+                // Handle cd builtin command
+                if (command.equals("cd")) {
+                    if (commandArgs.length > 0) {
+                        handleCdCommand(commandArgs[0]);
+                    }
+                    continue;
+                }
+
+                // Handle type builtin command
+                if (command.equals("type")) {
+                    if (commandArgs.length > 0) {
+                        handleTypeCommand(commandArgs[0]);
+                    }
+                    continue;
+                }
+
+                // Try to execute as external program
+                if (!executeExternalProgram(command, commandArgs, redirectInfo)) {
+                    System.out.println(command + ": command not found");
+                }
+            } finally {
+                // Restore original output stream
+                if (redirectOut != null) {
+                    System.setOut(originalOut);
+                    redirectOut.close();
+                }
             }
         }
     }
@@ -138,6 +170,25 @@ public class Main {
         }
         
         return args;
+    }
+
+    private static RedirectionInfo extractRedirection(List<String> args) {
+        // Look for > or 1> operators in the arguments
+        for (int i = 0; i < args.size(); i++) {
+            String arg = args.get(i);
+            if (arg.equals(">") || arg.equals("1>")) {
+                // Next argument should be the filename
+                if (i + 1 < args.size()) {
+                    String filename = args.get(i + 1);
+                    // Remove the operator and filename from the list
+                    args.remove(i + 1);  // Remove filename
+                    args.remove(i);      // Remove operator
+                    return new RedirectionInfo(filename, true);
+                }
+                break;
+            }
+        }
+        return new RedirectionInfo(null, false);
     }
 
     private static void handleCdCommand(String path) {
@@ -208,7 +259,7 @@ public class Main {
         System.out.println(command + ": not found");
     }
 
-    private static boolean executeExternalProgram(String command, String[] args) {
+    private static boolean executeExternalProgram(String command, String[] args, RedirectionInfo redirectInfo) {
         // Search for executable in PATH
         String path = System.getenv("PATH");
         if (path != null) {
@@ -242,7 +293,13 @@ public class Main {
                         ProcessBuilder pb = new ProcessBuilder(commandList);
                         pb.environment().put("PATH", path);
                         pb.directory(new java.io.File(currentDirectory));
-                        pb.inheritIO(); // Inherit standard input/output/error
+                        
+                        // Handle output redirection - redirect only stdout, not stderr
+                        if (redirectInfo.hasRedirection) {
+                            pb.redirectOutput(new java.io.File(redirectInfo.filename));
+                        }
+                        pb.inheritIO(); // Inherit stdin, stdout (if no redirect), and stderr
+                        
                         Process process = pb.start();
                         process.waitFor();
                         return true;
