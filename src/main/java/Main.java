@@ -23,10 +23,16 @@ public class Main {
                 continue;
             }
 
-            // Parse the input into command and arguments
-            String[] parts = input.split(" ", 2);
-            String command = parts[0];
-            String[] commandArgs = (parts.length > 1) ? parts[1].split(" ") : new String[0];
+            // Parse the input into command and arguments, handling quotes
+            List<String> parsedArgs = parseArguments(input);
+            if (parsedArgs.isEmpty()) {
+                continue;
+            }
+
+            String command = parsedArgs.get(0);
+            String[] commandArgs = parsedArgs.size() > 1 ? 
+                parsedArgs.subList(1, parsedArgs.size()).toArray(new String[0]) : 
+                new String[0];
 
             // Handle exit builtin command
             if (command.equals("exit")) {
@@ -36,7 +42,7 @@ public class Main {
             // Handle echo builtin command
             if (command.equals("echo")) {
                 if (commandArgs.length > 0) {
-                    System.out.println(parts[1]);
+                    System.out.println(String.join(" ", commandArgs));
                 } else {
                     System.out.println();
                 }
@@ -70,6 +76,40 @@ public class Main {
                 System.out.println(command + ": command not found");
             }
         }
+    }
+
+    private static List<String> parseArguments(String input) {
+        List<String> args = new ArrayList<>();
+        StringBuilder currentArg = new StringBuilder();
+        boolean inSingleQuote = false;
+        
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            
+            if (c == '\'' && !inSingleQuote) {
+                // Start of single quote
+                inSingleQuote = true;
+            } else if (c == '\'' && inSingleQuote) {
+                // End of single quote
+                inSingleQuote = false;
+            } else if (Character.isWhitespace(c) && !inSingleQuote) {
+                // Whitespace outside quotes - argument separator
+                if (currentArg.length() > 0) {
+                    args.add(currentArg.toString());
+                    currentArg = new StringBuilder();
+                }
+            } else {
+                // Regular character
+                currentArg.append(c);
+            }
+        }
+        
+        // Add the last argument if any
+        if (currentArg.length() > 0) {
+            args.add(currentArg.toString());
+        }
+        
+        return args;
     }
 
     private static void handleCdCommand(String path) {
